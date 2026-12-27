@@ -111,10 +111,14 @@ jobs:
           curl --fail --silent --show-error --max-time 30 -o /dev/null -w 'Homepage: %{http_code} in %{time_total}s\n' https://maniramg.com.np/
 
       # Runs last, with the site already up: a problem here is reported but never blocks a release. Skips photos that have it.
+      # APP_CONFIG_CACHE points at no file, because the cached config would ignore QUEUE_CONNECTION and only queue the work.
       - name: Create missing medium-size photos
         timeout-minutes: 12
         run: |
           ssh -o ServerAliveInterval=30 staging "set -e
             cd $APP_DIR
-            QUEUE_CONNECTION=sync $REMOTE_PHP -d memory_limit=1G artisan media-library:regenerate --only=medium --only-missing --force --no-interaction
-            echo Medium photos: \$(find storage/app/public -name '*-medium.webp' | wc -l)"
+            APP_CONFIG_CACHE=/tmp/no-config-cache.php QUEUE_CONNECTION=sync $REMOTE_PHP -d memory_limit=1G artisan media-library:regenerate --only=medium --only-missing --force --no-interaction"
+          count=$(ssh staging "find $APP_DIR/storage/app/public -name '*-medium.webp' | wc -l")
+          waiting=$(ssh staging "cd $APP_DIR && $REMOTE_PHP artisan queue:monitor default --json" | grep -oE '"size": *"?[0-9]+' | grep -oE '[0-9]+' || true)
+          echo "::notice title=Photos::$count medium-size photos on the server; ${waiting:-unknown} queued jobs waiting"
+          [ "$count" -gt 0 ]
