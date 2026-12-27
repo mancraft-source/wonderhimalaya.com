@@ -109,3 +109,12 @@ jobs:
         run: |
           sleep 3
           curl --fail --silent --show-error --max-time 30 -o /dev/null -w 'Homepage: %{http_code} in %{time_total}s\n' https://maniramg.com.np/
+
+      # Runs last, with the site already up: a problem here is reported but never blocks a release. Skips photos that have it.
+      - name: Create missing medium-size photos
+        timeout-minutes: 12
+        run: |
+          ssh -o ServerAliveInterval=30 staging "set -e
+            cd $APP_DIR
+            QUEUE_CONNECTION=sync $REMOTE_PHP -d memory_limit=1G artisan media-library:regenerate --only=medium --only-missing --force --no-interaction
+            echo Medium photos: \$(find storage/app/public -name '*-medium.webp' | wc -l)"
