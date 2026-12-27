@@ -198,7 +198,7 @@
     @apply relative isolate bg-wh-navy-900;
     background-image:
         radial-gradient(80% 60% at 50% 0%, rgb(236 199 126 / 0.12), transparent 70%),
-        url('/images/topo.svg');
+        url('../../../../public/images/topo.svg');
     background-size: auto, 900px;
 }
 
@@ -220,4 +220,38 @@
 
 .fi-simple-layout-header .fi-icon {
     @apply text-white/70;
+}
+
+/* ---------- Menu builder (Content → Menus) ---------- */
+.menu-tree { @apply space-y-4 select-none; }
+.menu-tree svg { @apply size-4.5; }
+.menu-tree-bar { @apply flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm text-gray-600 dark:text-gray-400; }
+.menu-tree-bar .menu-tree-inline-icon { @apply inline size-4 align-text-bottom; }
+.menu-tree-bar-actions { @apply flex gap-4; }
+.menu-tree-empty { @apply rounded-xl border border-dashed border-gray-300 p-6 text-center text-sm text-gray-500 dark:border-white/15; }
+.menu-tree-list { @apply space-y-1.5; }
+.menu-tree-children { @apply mt-1.5 ml-5 border-l border-wh-navy-900/10 pl-4 dark:border-white/10; }
+.menu-tree-children.is-empty { @apply mt-0 border-transparent; }
+.menu-tree-row { @apply flex min-h-11 items-center gap-1.5 rounded-xl bg-white px-2 text-sm ring-1 ring-wh-navy-900/10 transition-shadow hover:ring-wh-navy-900/25 dark:bg-white/5 dark:ring-white/10; }
+.menu-tree-row.is-top .menu-tree-label > span { @apply font-semibold; }
+.menu-tree-row.is-hidden .menu-tree-label { @apply line-through opacity-55; }
+.menu-tree-handle { @apply grid size-9 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-gray-500 hover:bg-gray-100 active:cursor-grabbing dark:hover:bg-white/10; }
+.menu-tree-fold { @apply grid size-7 shrink-0 place-items-center rounded-lg text-gray-600 dark:text-gray-300; }
+button.menu-tree-fold { @apply hover:bg-gray-100 dark:hover:bg-white/10; }
+.menu-tree-fold svg { @apply transition-transform; }
+.menu-tree-fold svg.is-open { @apply rotate-90; }
+.menu-tree-type { @apply shrink-0 text-wh-terracotta; }
+.menu-tree-label { @apply flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 py-1.5 text-gray-950 dark:text-white; }
+.menu-tree-label small { @apply min-w-0 truncate text-xs text-gray-500 dark:text-gray-400; }
+.menu-tree-count { @apply shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-white/10 dark:text-gray-300; }
+.menu-tree-actions { @apply flex shrink-0; }
+.menu-tree-actions button { @apply grid size-8 place-items-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-wh-navy-900 dark:hover:bg-white/10 dark:hover:text-white; }
+.menu-tree-actions .is-danger:hover { @apply bg-danger-50 text-danger-600 dark:bg-danger-500/10; }
+.menu-tree-ghost > .menu-tree-row { @apply bg-wh-saffron/30 ring-2 ring-wh-saffron; }
+/* While dragging, items without children offer a slot to drop into. */
+.menu-tree.is-dragging .menu-tree-children.is-empty > .menu-tree-list { @apply mt-1.5 min-h-8 rounded-lg border border-dashed border-wh-navy-900/20 dark:border-white/20; }
+@media (max-width: 639px) {
+    .menu-tree-row { @apply flex-wrap; }
+    .menu-tree-actions { @apply w-full justify-end; }
+    .menu-tree-children { @apply ml-2 pl-2; }
 }

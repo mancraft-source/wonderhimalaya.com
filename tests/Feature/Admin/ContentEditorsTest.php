@@ -20,6 +20,8 @@ use Database\Factories\TestimonialFactory;
 use Database\Factories\TripFactory;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -235,4 +237,31 @@ it('edits and resets the landing page copy', function () {
     expect(Content::landing('contact')['map_query'])->toBe('Thamel, Kathmandu, Nepal')
         ->and(Setting::get('b2b'))->toBe(['imported_flag' => true])
         ->and(Setting::query()->where('key', 'contact')->exists())->toBeFalse();
+});
+
+it('shows the banner video that ships with the site and lets editors replace it or go back to photos', function () {
+    Storage::fake('public');
+    $this->get('/')->assertOk()->assertSee('videos/home-hero.mp4')->assertSee('videos/home-hero.webp');
+
+    Livewire::test(ManageHomepage::class)
+        ->set('data.hero_video', [])
+        ->fillForm(['hero_video' => UploadedFile::fake()->create('intro.mp4', 900, 'video/mp4')])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $path = Content::home()['hero_video'];
+    Storage::disk('public')->assertExists($path);
+    $this->get('/')->assertSee($path)->assertDontSee('home-hero');
+
+    Livewire::test(ManageHomepage::class)->fillForm(['hero_background' => 'photos'])->call('save')->assertHasNoFormErrors();
+
+    $this->get('/')->assertOk()->assertDontSee('<video', false);
+    expect(Content::home()['hero_video'])->toBe($path);
+});
+
+it('rejects banner files that are not web video', function () {
+    Livewire::test(ManageHomepage::class)
+        ->fillForm(['hero_video' => UploadedFile::fake()->create('intro.avi', 900, 'video/x-msvideo')])
+        ->call('save')
+        ->assertHasFormErrors(['hero_video']);
 });

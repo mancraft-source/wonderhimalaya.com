@@ -10,6 +10,9 @@ class EditMenu extends EditRecord
 {
     protected static string $resource = MenuResource::class;
 
+    /** Menu changes are only live after saving: warn before leaving with unsaved ones. */
+    protected ?bool $hasUnsavedDataChangesAlert = true;
+
     protected function getHeaderActions(): array
     {
         return [

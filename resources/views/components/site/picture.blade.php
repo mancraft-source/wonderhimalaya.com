@@ -9,7 +9,7 @@
     $alt ??= $media?->getCustomProperty('alt') ?: ($model->title ?? $model->name ?? '');
     $srcset = null;
     if ($media) {
-        $set = collect(['thumb' => 480, 'card' => 960, 'wide' => 1920])
+        $set = collect(['thumb' => 480, 'medium' => 720, 'card' => 960, 'wide' => 1920])
             ->filter(fn ($w, $c) => $media->hasGeneratedConversion($c))
             ->map(fn ($w, $c) => $media->getUrl($c).' '.$w.'w');
         $srcset = $set->isNotEmpty() ? $set->implode(', ') : null;

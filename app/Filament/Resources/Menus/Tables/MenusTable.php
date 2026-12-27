@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Menus\Tables;
 use App\Filament\Resources\Menus\Schemas\MenuForm;
 use App\Filament\Support\TableEmptyState;
 use App\Models\Menu;
+use App\Support\Navigation\MenuTree;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -38,8 +39,7 @@ class MenusTable
                     ->sortable(),
                 TextColumn::make('items_count')
                     ->label('Items')
-                    ->state(fn (Menu $record): int => collect($record->items ?? [])
-                        ->sum(fn (array $item): int => 1 + count($item['children'] ?? []))),
+                    ->state(fn (Menu $record): int => MenuTree::count($record->items ?? [])),
                 TextColumn::make('updated_at')
                     ->since()
                     ->sortable(),

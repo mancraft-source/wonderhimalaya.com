@@ -9,19 +9,35 @@
 <x-layouts.site :seo="$seo" transparent>
 
     {{-- ============================== HERO ============================== --}}
-    <section data-hero data-interval="7000" class="relative isolate flex h-[100svh] min-h-[42rem] max-h-[68rem] flex-col overflow-hidden bg-navy-950 text-white">
+    <section @if ($heroVideo) data-hero-video @else data-hero data-interval="7000" @endif class="relative isolate flex h-[100svh] min-h-[42rem] max-h-[68rem] flex-col overflow-hidden bg-navy-950 text-white">
         <div class="absolute inset-0 -z-10">
-            @forelse ($heroSlides as $k => $slide)
-                <div @class(['hero-slide absolute inset-0', 'is-active' => $k === 0])>
-                    <x-site.picture :media="$slide['media']" :src="$slide['src'] ?? null" :alt="$slide['title']" sizes="100vw" :eager="$k === 0" class="h-full w-full" />
-                </div>
-            @empty
-                <x-site.picture class="h-full w-full" alt="The Himalaya" />
-            @endforelse
+            @if ($heroVideo)
+                {{-- The still shows at once; app.js loads the video over it, unless the visitor prefers less motion or saves data. --}}
+                @if ($heroVideo['poster'])
+                    <picture>
+                        @if ($heroVideo['small_poster'])<source media="(max-width: 639px)" srcset="{{ $heroVideo['small_poster'] }}">@endif
+                        <img src="{{ $heroVideo['poster'] }}" alt="" class="absolute inset-0 h-full w-full object-cover" fetchpriority="high">
+                    </picture>
+                @else
+                    <x-site.picture :media="$heroSlides[0]['media'] ?? null" :src="$heroSlides[0]['src'] ?? null" alt="" sizes="100vw" eager class="absolute inset-0 h-full w-full" />
+                @endif
+                <video class="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-700" muted loop playsinline preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true">
+                    <source data-src="{{ $heroVideo['src'] }}" @if ($heroVideo['small']) data-src-small="{{ $heroVideo['small'] }}" @endif type="{{ $heroVideo['type'] }}">
+                </video>
+                <div class="absolute inset-0 bg-navy-950/25"></div>
+            @else
+                @forelse ($heroSlides as $k => $slide)
+                    <div @class(['hero-slide absolute inset-0', 'is-active' => $k === 0])>
+                        <x-site.picture :media="$slide['media']" :src="$slide['src'] ?? null" :alt="$slide['title']" sizes="100vw" :eager="$k === 0" class="h-full w-full" />
+                    </div>
+                @empty
+                    <x-site.picture class="h-full w-full" alt="The Himalaya" />
+                @endforelse
+            @endif
         </div>
         <div class="scrim-hero-center absolute inset-0 -z-10"></div>
 
-        <div class="hero-copy container-page relative z-20 flex flex-1 flex-col items-center justify-center pt-24 sm:pt-28 text-center">
+        <div class="hero-copy container-page relative z-20 flex flex-1 flex-col items-center justify-center pt-24 sm:pt-28 lg:pt-36 text-center">
             <p class="eyebrow eyebrow-light animate-reveal justify-center">{{ $home['hero_eyebrow'] }}</p>
             <h1 class="split mt-6 font-display text-[clamp(3rem,1.5rem+8vw,10rem)] sm:text-[clamp(3.5rem,2rem+8vw,10rem)] leading-[0.92] font-light tracking-[-0.03em] text-white">
                 @foreach ($headline as $i => [$word, $em])
@@ -62,7 +78,7 @@
         {{-- Right padding keeps the caption and dots clear of the floating WhatsApp button; on phones the dots sit above the caption. --}}
         <div class="hero-copy container-page relative z-20 flex flex-col-reverse items-start gap-3 !pr-20 pb-5 sm:flex-row sm:items-end sm:justify-between sm:gap-8 sm:!pr-24 lg:pb-8">
             <div class="w-full min-w-0 sm:w-auto">
-                @foreach ($heroSlides as $k => $slide)
+                @foreach ($heroVideo ? [] : $heroSlides as $k => $slide)
                     <a href="{{ $slide['url'] }}" data-hero-caption @if ($k > 0) hidden @endif class="group block text-left">
                         <span class="block truncate text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-saffron-300 sm:tracking-[0.22em]">{{ $slide['eyebrow'] }}</span>
                         <span class="mt-1 block font-display text-lg leading-snug text-white sm:text-xl">{{ $slide['title'] }}<x-heroicon-m-arrow-up-right class="ml-1.5 inline size-4 align-[-0.1em] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></span>
@@ -70,7 +86,11 @@
                 @endforeach
             </div>
             <a href="#intro" class="scroll-cue absolute left-1/2 hidden h-12 w-px -translate-x-1/2 overflow-hidden bg-white/20 md:block" aria-label="Scroll down"><span class="block h-1/2 w-px bg-white"></span></a>
-            @if (count($heroSlides) > 1)
+            @if ($heroVideo)
+                <button type="button" data-hero-video-toggle hidden class="flex size-11 shrink-0 items-center justify-center rounded-full border border-white/30 bg-navy-950/40 text-white backdrop-blur-md transition hover:border-white hover:bg-white hover:text-navy-900" aria-label="Pause background video">
+                    <x-heroicon-m-pause class="size-5" data-icon-pause /><x-heroicon-m-play class="size-5" data-icon-play hidden />
+                </button>
+            @elseif (count($heroSlides) > 1)
                 <div class="flex shrink-0 gap-2" role="tablist" aria-label="Slides">
                     @foreach ($heroSlides as $k => $slide)
                         <button type="button" @class(['hero-progress h-[3px] w-10 overflow-hidden rounded-full bg-white/25 sm:w-16', 'is-active' => $k === 0]) aria-label="Show {{ $slide['title'] }}">
@@ -303,31 +323,42 @@
         </section>
     @endif
 
-    {{-- ============================== FEATURE TRIP (immersive) ============================== --}}
+    {{-- ============================== FEATURE TRIP (tea at high camp) ============================== --}}
     @if ($featureTrip)
-        <section class="relative isolate flex min-h-[40rem] items-end overflow-hidden bg-navy-950 pt-16 pb-28 text-white sm:min-h-[44rem] sm:pb-32 lg:min-h-[52rem] lg:items-center lg:py-40">
-            <div class="absolute inset-0 -z-10" data-parallax="0.12">
-                <x-site.picture :model="$featureTrip" collection="hero" sizes="100vw" class="h-full w-full" />
-            </div>
-            <div class="absolute inset-0 -z-10 bg-gradient-to-r from-navy-950/85 via-navy-950/40 to-transparent"></div>
-            <x-site.ridge variant="pines" overlay size="lg" to="#f4efe6" back="#0f1d19" />
-            <div class="container-page relative z-20">
-                <div class="max-w-xl rounded-[1.75rem] border border-white/15 bg-navy-950/40 p-6 backdrop-blur-xl sm:rounded-[2rem] sm:p-12" data-stagger>
-                    <p class="eyebrow eyebrow-light">{{ $isTripOfMonth ? 'Trip of the month' : 'Our top-selling trek' }}</p>
-                    <h2 class="mt-6 font-display text-display-md text-white">{{ $featureTrip->title }}</h2>
-                    <p class="mt-5 text-white/80">{{ str($featureTrip->excerpt)->limit(220) }}</p>
-                    <dl class="mt-7 grid grid-cols-3 gap-3 border-y border-white/15 py-5 sm:mt-8 sm:gap-4 sm:py-6">
-                        <div><dt class="text-[0.65rem] uppercase tracking-[0.2em] text-white/55">Days</dt><dd class="mt-1 font-display text-2xl whitespace-nowrap sm:text-3xl">{{ $featureTrip->duration_days ?? '—' }}</dd></div>
-                        <div><dt class="text-[0.65rem] uppercase tracking-[0.2em] text-white/55">High point</dt><dd class="mt-1 font-display text-2xl whitespace-nowrap sm:text-3xl">{{ $featureTrip->max_altitude_m ? number_format($featureTrip->max_altitude_m) : '—' }}<span class="text-sm sm:text-base"> m</span></dd></div>
-                        <div><dt class="text-[0.65rem] uppercase tracking-[0.2em] text-white/55">Grade</dt><dd class="mt-1 font-display text-2xl whitespace-nowrap sm:text-3xl">{{ $featureTrip->difficulty?->name ?? '—' }}</dd></div>
-                    </dl>
-                    <div class="mt-8 flex flex-wrap items-center gap-5">
+        <section class="relative overflow-hidden bg-gradient-to-b from-[#eee8dc] to-glacier-100 pt-12 sm:pt-16 lg:pt-24">
+            <div class="container-page relative z-10 grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
+                <div class="lg:col-span-6" data-stagger>
+                    <p class="eyebrow">{{ $isTripOfMonth ? 'Trip of the month' : 'Our top-selling trek' }}</p>
+                    <h2 class="mt-4 font-display text-display-md">{{ $featureTrip->title }}</h2>
+                    <p class="mt-5 max-w-xl text-ink-soft">{{ str($featureTrip->excerpt)->limit(220, preserveWords: true) }}</p>
+                    <div class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
                         <a href="{{ url($featureTrip->publicPath()) }}" class="btn-primary">Discover the journey <x-heroicon-m-arrow-right class="size-4" /></a>
-                        @if ($featureTrip->displayPrice())<span class="text-white/75">from <span class="font-display text-2xl text-white">US${{ number_format($featureTrip->displayPrice()) }}</span></span>@endif
+                        @if ($featureTrip->displayPrice())<span class="text-ink-soft">from <span class="font-display text-2xl text-navy-800">US${{ number_format($featureTrip->displayPrice()) }}</span></span>@endif
                     </div>
                 </div>
+                <a href="{{ url($featureTrip->publicPath()) }}" class="group block lg:col-span-6" tabindex="-1" aria-hidden="true" data-reveal>
+                    <span class="img-organic block aspect-[16/9] overflow-hidden bg-navy-900 shadow-[0_40px_70px_-40px_rgba(1,9,30,0.6)]">
+                        <x-site.picture :model="$featureTrip" collection="hero" sizes="(min-width: 1024px) 45vw, 92vw" class="h-full w-full transition duration-[1.4s] ease-(--ease-mountain) group-hover:scale-105" />
+                    </span>
+                </a>
             </div>
+            <x-site.trek-camp class="-mt-2 sm:-mt-10 lg:-mt-24" />
         </section>
+        <div class="relative -mt-px bg-navy-900 pb-6 text-white">
+            <dl class="container-page grid grid-cols-3 divide-x divide-white/15 text-center">
+                @foreach ([
+                    ['Days', $featureTrip->duration_days ?? '—', ''],
+                    ['High point', $featureTrip->max_altitude_m ? number_format($featureTrip->max_altitude_m) : '—', $featureTrip->max_altitude_m ? ' m' : ''],
+                    ['Grade', $featureTrip->difficulty?->name ?? '—', ''],
+                ] as [$label, $value, $unit])
+                    <div class="px-2 py-2">
+                        <dt class="text-[0.7rem] font-medium tracking-[0.18em] text-white/70 uppercase">{{ $label }}</dt>
+                        <dd class="mt-1 font-display text-2xl sm:text-4xl">{{ $value }}<span class="text-sm sm:text-lg">{{ $unit }}</span></dd>
+                    </div>
+                @endforeach
+            </dl>
+        </div>
+        <x-site.ridge variant="hills" from="#021131" to="#f4efe6" back="#547cbd" />
     @endif
 
     {{-- ============================== REGIONS ============================== --}}

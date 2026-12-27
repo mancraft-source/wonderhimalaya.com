@@ -44,17 +44,18 @@
     $wa = preg_replace('/\D/', '', (string) \App\Models\Setting::get('company.whatsapp'));
     $phone = (string) \App\Models\Setting::get('company.phone');
     $email = (string) \App\Models\Setting::get('company.email');
+    // Section bar, in page order: id => [label, icon].
     $sections = array_filter([
-        'overview' => 'Overview',
-        'itinerary' => $trip->days->isNotEmpty() ? 'Itinerary' : null,
-        'departures' => 'Dates & prices',
-        'includes' => ($includes || $excludes) ? 'Includes' : null,
-        'map' => ($profile || $map) ? 'Map & elevation' : null,
-        'packing' => $packing ? 'What to pack' : null,
-        'video' => $videos->isNotEmpty() ? 'Video' : null,
-        'faqs' => $trip->faqs->isNotEmpty() ? 'FAQs' : null,
-        'reviews' => 'Reviews',
-        'enquire' => 'Book / enquire',
+        'overview' => ['Overview', 'eye'],
+        'itinerary' => $trip->days->isNotEmpty() ? ['Itinerary', 'list-bullet'] : null,
+        'departures' => ['Availability', 'check-circle'],
+        'includes' => ($includes || $excludes) ? ['Includes', 'cube'] : null,
+        'map' => ($profile || $map) ? ['Trip map', 'map'] : null,
+        'packing' => $packing ? ['Equipment', 'briefcase'] : null,
+        'video' => $videos->isNotEmpty() ? ['Videos', 'play-circle'] : null,
+        'faqs' => $trip->faqs->isNotEmpty() ? ['FAQs', 'question-mark-circle'] : null,
+        'reviews' => ['Reviews', 'star'],
+        'enquire' => ['Book / enquire', 'paper-airplane'],
     ]);
 @endphp
 <x-layouts.site :seo="$seo" transparent>
@@ -64,7 +65,7 @@
             <x-site.picture :model="$trip" collection="hero" sizes="100vw" eager class="h-full w-full animate-slow-zoom" />
         </div>
         <div class="scrim-hero absolute inset-0 -z-10"></div>
-        <div class="hero-copy container-page pt-32 pb-10 sm:pt-36 sm:pb-12 lg:pb-16">
+        <div class="hero-copy container-page pt-32 pb-10 sm:pt-36 sm:pb-12 lg:pt-44 lg:pb-16">
             <x-site.breadcrumbs :items="$crumbs" light />
             <div class="mt-6 flex flex-wrap gap-2">
                 @if ($trip->is_fixed_departure)<span class="chip-light">Fixed group departure</span>@endif
@@ -109,22 +110,20 @@
         </section>
     @endif
 
-    {{-- ============================== SUB NAV ============================== --}}
-    <nav class="sticky top-20 z-30 border-b border-stone-300/60 bg-stone-100/95 backdrop-blur-xl lg:top-24" aria-label="On this page"
-         x-data="{ active: 'overview' }"
-         x-init="const els = [...document.querySelectorAll('[data-section]')]; const o = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && (active = e.target.id)), { rootMargin: '-40% 0px -55% 0px' }); els.forEach(el => o.observe(el))">
-        <div class="container-page no-scrollbar flex gap-7 overflow-x-auto">
-            @foreach ($sections as $id => $label)
-                <a href="#{{ $id }}" class="relative shrink-0 py-4 text-sm font-semibold whitespace-nowrap text-stone-500 transition hover:text-navy-800"
-                   x-bind:class="active === '{{ $id }}' && '!text-navy-800'">
+    {{-- ============================== SECTION BAR ==============================
+         Out of view until the trip details below are reached, and again once they are passed (initSectionBar in app.js). --}}
+    <nav data-section-bar inert class="section-bar fixed inset-x-0 top-20 z-30 border-b border-stone-300/60 bg-stone-100/95 backdrop-blur-xl lg:top-24" aria-label="On this page">
+        <div data-section-track class="container-page no-scrollbar flex gap-1 overflow-x-auto lg:gap-0 lg:justify-between">
+            @foreach ($sections as $id => [$label, $icon])
+                <a href="#{{ $id }}" data-section-link class="section-bar__link">
+                    <x-dynamic-component :component="'heroicon-o-'.$icon" class="size-5 shrink-0" />
                     {{ $label }}
-                    <span class="absolute inset-x-0 -bottom-px h-0.5 origin-left scale-x-0 bg-terracotta-500 transition-transform" x-bind:class="active === '{{ $id }}' && '!scale-x-100'"></span>
                 </a>
             @endforeach
         </div>
     </nav>
 
-    <div class="container-page grid gap-10 sm:gap-16 py-12 sm:py-16 lg:grid-cols-12 lg:py-20">
+    <div data-section-area class="container-page grid gap-10 sm:gap-16 py-12 sm:py-16 lg:grid-cols-12 lg:py-20">
         <div class="min-w-0 space-y-16 sm:space-y-24 lg:col-span-8">
             {{-- ============================== OVERVIEW & HIGHLIGHTS ============================== --}}
             <section id="overview" data-section class="scroll-mt-44">

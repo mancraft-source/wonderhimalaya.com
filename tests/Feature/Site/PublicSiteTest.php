@@ -13,6 +13,7 @@ use App\Models\Post;
 use App\Models\Redirect;
 use App\Models\Trip;
 use App\Models\TripDeparture;
+use App\Models\User;
 use App\Support\UserAgent;
 use Livewire\Livewire;
 
@@ -166,8 +167,9 @@ it('rejects submissions that fill the honeypot', function () {
 
     $component = Livewire::test(ContactForm::class);
     $honeypot = $component->get('extraFields');
-    $honeypot->myName = 'i am a bot';
-    $honeypot->validFrom = encrypt(now()->subMinute()->timestamp);
+    $honeypot->my_name = 'i am a bot';
+    $honeypot->valid_from = encrypt(now()->subMinute()->timestamp);
+    $this->travel(5)->seconds();
 
     $component->set('extraFields', $honeypot)
         ->set('first_name', 'Bot')->set('last_name', 'Traveller')->set('email', 'bot@example.com')->set('message', 'Spammy message here ok')->set('privacy_accepted', true)
@@ -186,7 +188,7 @@ it('lists every nepal region in the destinations menu, including ones without jo
 
     $this->get('/')
         ->assertOk()
-        ->assertSeeInOrder(['Our home ground', 'Nepal', '1 journey · 2 regions', 'Dolpo', 'Made to order', 'Everest', '1 journey', 'Beyond Nepal', 'Tibet']);
+        ->assertSeeInOrder(['Destinations', 'Nepal', '1 package', 'Tibet', 'Dolpo Region', 'Made to order', 'Everest Region', '1 package', 'All Nepal journeys', 'Kailash Kora', 'All Tibet journeys']);
 });
 
 it('requires a last name on enquiries and records the page the form was sent from', function () {
@@ -217,4 +219,16 @@ it('groups top-level policy pages into one booking & policies section', function
         ->assertSeeInOrder(['Booking &amp; policies', 'Risk free booking', 'Terms and Conditions'], false)
         ->assertSee('Questions before you book?')
         ->assertDontSee('<h2 id="risk-free-booking">', false);
+});
+
+it('lets browsers restore content pages instantly on back, but not forms or signed-in pages', function () {
+    $noStore = fn (string $path): bool => str_contains((string) $this->get($path)->assertOk()->headers->get('Cache-Control'), 'no-store');
+
+    expect($noStore('/'))->toBeFalse()
+        ->and($noStore('/trips'))->toBeFalse()
+        ->and($noStore('/tailor-made'))->toBeTrue();
+
+    $this->actingAs(User::factory()->create());
+
+    expect($noStore('/'))->toBeTrue();
 });

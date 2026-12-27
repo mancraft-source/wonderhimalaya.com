@@ -46,7 +46,7 @@
 
     @include('partials.header', ['transparent' => $transparent])
 
-    <main id="main" @class(['pt-20 lg:pt-24' => ! $transparent])>
+    <main id="main" @class(['pt-20 lg:pt-[8.5rem]' => ! $transparent])>
         {{ $slot }}
     </main>
 

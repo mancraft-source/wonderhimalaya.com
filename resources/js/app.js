@@ -56,6 +56,48 @@ const countObserver = new IntersectionObserver(
 );
 
 /* ------------------------------------------------------------------
+ | Hero video: loads after the page over its still image and fades in once it plays. Not loaded for visitors
+ | who prefer less motion or save data (they can press play); pauses while off screen.
+ * ------------------------------------------------------------------ */
+function initHeroVideo(hero) {
+    const video = hero.querySelector('video');
+    const source = video?.querySelector('source');
+    const toggle = hero.querySelector('[data-hero-video-toggle]');
+    if (!source || !toggle) return;
+    let wanted = !reducedMotion && !navigator.connection?.saveData;
+    let onScreen = true;
+
+    const label = () => {
+        toggle.querySelector('[data-icon-pause]').toggleAttribute('hidden', !wanted);
+        toggle.querySelector('[data-icon-play]').toggleAttribute('hidden', wanted);
+        toggle.setAttribute('aria-label', wanted ? 'Pause background video' : 'Play background video');
+    };
+    const sync = () => {
+        label();
+        if (!wanted || !onScreen) return video.pause();
+        if (!source.src) {
+            source.src = (window.matchMedia('(max-width: 639px)').matches && source.dataset.srcSmall) || source.dataset.src;
+            video.load();
+        }
+        // Browsers may refuse autoplay (e.g. iPhone low-power mode): keep the still and offer play.
+        video.play().catch((error) => {
+            if (error.name === 'NotAllowedError') { wanted = false; label(); }
+        });
+    };
+
+    video.muted = true;
+    video.addEventListener('playing', () => video.classList.remove('opacity-0'), { once: true });
+    source.addEventListener('error', () => { toggle.hidden = true; });
+    toggle.addEventListener('click', () => { wanted = !wanted; sync(); });
+    label();
+    toggle.hidden = false;
+    // Wait until the page itself has loaded, so the video never competes with text, styles and photos.
+    const start = () => setTimeout(() => new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; sync(); }).observe(hero), 300);
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
+}
+
+/* ------------------------------------------------------------------
  | Hero slideshow: [data-hero] with .hero-slide + .hero-progress items
  * ------------------------------------------------------------------ */
 function initHero(hero) {
@@ -226,6 +268,43 @@ function initAltimeter() {
 }
 
 /* ------------------------------------------------------------------
+ | Trip section bar: slides in under the header while the trip details are on screen, marks the section
+ | being read and keeps its link in view on narrow screens.
+ * ------------------------------------------------------------------ */
+function initSectionBar(bar) {
+    const area = document.querySelector('[data-section-area]');
+    const track = bar.querySelector('[data-section-track]');
+    const links = [...bar.querySelectorAll('[data-section-link]')];
+    const sections = links.map((a) => document.getElementById(a.hash.slice(1)));
+    if (!area || !track) return;
+    let current = null;
+    let ticking = false;
+
+    const render = () => {
+        ticking = false;
+        const line = parseFloat(getComputedStyle(bar).top) + bar.offsetHeight;
+        const { top, bottom } = area.getBoundingClientRect();
+        const shown = top <= line && bottom > line;
+        bar.toggleAttribute('data-shown', shown);
+        bar.inert = !shown;
+        if (!shown) return;
+
+        const reading = line + window.innerHeight * 0.2;
+        const index = Math.max(0, sections.findLastIndex((el) => el && el.getBoundingClientRect().top <= reading));
+        if (links[index] === current) return;
+        current?.removeAttribute('aria-current');
+        current = links[index];
+        current.setAttribute('aria-current', 'true');
+        track.scrollTo({ left: current.offsetLeft - (track.clientWidth - current.offsetWidth) / 2, behavior: reducedMotion ? 'auto' : 'smooth' });
+    };
+    const queue = () => { if (!ticking) { ticking = true; requestAnimationFrame(render); } };
+
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    render();
+}
+
+/* ------------------------------------------------------------------
  | "On this page" index: highlight the section being read.
  * ------------------------------------------------------------------ */
 function initToc(nav) {
@@ -335,10 +414,12 @@ function boot() {
     observeReveals();
     document.querySelectorAll('[data-count]').forEach((el) => countObserver.observe(el));
     document.querySelectorAll('[data-hero]').forEach(initHero);
+    document.querySelectorAll('[data-hero-video]').forEach(initHeroVideo);
     document.querySelectorAll('[data-carousel]').forEach(initCarousel);
     initParallax();
     initHeader();
     initAltimeter();
+    document.querySelectorAll('[data-section-bar]').forEach(initSectionBar);
     document.querySelectorAll('[data-toc]').forEach(initToc);
     document.querySelectorAll('[data-stepper]').forEach(initStepper);
     document.querySelectorAll('details[data-accordion]').forEach(initAccordion);
