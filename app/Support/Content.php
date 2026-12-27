@@ -217,6 +217,10 @@ final class Content
             'hero_title' => 'Walk among',
             'hero_title_em' => 'giants.',
             'hero_subtitle' => 'Treks, climbs and quiet journeys through the high Himalaya — designed and guided by a small Kathmandu team who call these mountains home.',
+            // 'video' or 'photos'; see HeroVideo
+            'hero_background' => 'video',
+            'hero_video' => HeroVideo::DEFAULT,
+            'hero_video_poster' => null,
             // [{trip_id, eyebrow, title, image}] — empty = curated defaults in HomeController
             'hero_slides' => [],
             'ticker' => [],

@@ -11,6 +11,7 @@ use App\Models\Testimonial;
 use App\Models\Trip;
 use App\Models\TripDeparture;
 use App\Support\Content;
+use App\Support\HeroVideo;
 use App\Support\Seo;
 use App\Support\Seo\SeoSettings;
 use Illuminate\Contracts\View\View;
@@ -83,6 +84,7 @@ class HomeController extends Controller
         return view('site.home', [
             'seo' => tap(Seo::make(SeoSettings::get('home_title'), SeoSettings::get('home_description')), fn (Seo $seo) => $seo->titleIsFinal = true),
             'home' => $home,
+            'heroVideo' => HeroVideo::fromHome($home),
             'heroSlides' => $this->heroSlides($trips, $home['hero_slides']),
             'moods' => $this->moods($home['moods']),
             'collage' => $this->collage($trips, $home['collage_trip_ids'], $signature),

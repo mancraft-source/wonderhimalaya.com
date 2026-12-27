@@ -2,7 +2,7 @@
 <section class="relative isolate flex h-[72svh] min-h-[34rem] max-h-[48rem] flex-col justify-end overflow-hidden bg-navy-950 text-white">
     <div class="absolute inset-0 -z-10" data-parallax><x-site.picture :src="$img" :alt="$data['heading'] ?? ''" eager class="h-full w-full animate-slow-zoom" /></div>
     <div class="scrim-hero absolute inset-0 -z-10"></div>
-    <div class="hero-copy container-page pt-36 pb-16 lg:pb-24">
+    <div class="hero-copy container-page pt-36 lg:pt-44 pb-16 lg:pb-24">
         @if (! empty($crumbs))<x-site.breadcrumbs :items="$crumbs" light />@endif
         @if (! empty($data['eyebrow']))<p class="eyebrow eyebrow-light mt-6">{{ $data['eyebrow'] }}</p>@endif
         <h1 class="mt-5 max-w-5xl font-display text-display-lg text-white">{{ $data['heading'] ?? '' }}</h1>

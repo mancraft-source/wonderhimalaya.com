@@ -1,6 +1,6 @@
 @if (! empty($data['items']))
     @push('head')
-        <script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => collect($data['items'])->map(fn ($i) => ['@type' => 'Question', 'name' => $i['question'] ?? '', 'acceptedAnswer' => ['@type' => 'Answer', 'text' => strip_tags($i['answer'] ?? '')]])->all()], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+        <script type="application/ld+json">{!! json_encode(['@@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => collect($data['items'])->map(fn ($i) => ['@type' => 'Question', 'name' => $i['question'] ?? '', 'acceptedAnswer' => ['@type' => 'Answer', 'text' => strip_tags($i['answer'] ?? '')]])->all()], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
     @endpush
     <section @class(['py-10' => $narrow, 'container-narrow py-16' => ! $narrow])>
         @if (! empty($data['heading']))<h2 class="font-display text-display-sm">{{ $data['heading'] }}</h2>@endif

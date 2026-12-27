@@ -68,9 +68,15 @@ abstract class ContentSettingsPage extends Page
     {
         abort_unless(static::canAccess(), 403);
 
-        Setting::put(static::settingKey(), Content::overrides($this->form->getState(), static::contentDefaults()));
+        Setting::put(static::settingKey(), Content::overrides($this->stateToSave(), static::contentDefaults()));
 
         Notification::make()->title('Content saved')->success()->send();
+    }
+
+    /** @return array<string, mixed> */
+    protected function stateToSave(): array
+    {
+        return $this->form->getState();
     }
 
     protected function resetAction(): Action

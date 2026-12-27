@@ -9,6 +9,7 @@ use App\Models\Contact;
 use App\Models\CrmTask;
 use App\Models\Destination;
 use App\Models\Lead;
+use App\Models\Menu;
 use App\Models\Note;
 use App\Models\Page;
 use App\Models\Payment;
@@ -19,6 +20,7 @@ use App\Models\Trip;
 use App\Models\User;
 use App\Policies\ActivityLogPolicy;
 use App\Policies\RolePolicy;
+use App\Support\Navigation\MenuResolver;
 use App\Support\Permissions;
 use App\View\Composers\SiteComposer;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -78,6 +80,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         $this->configureRateLimiting();
+        $this->refreshMenuOnContentChanges();
 
         View::composer(['components.layouts.site', 'site.*', 'errors.*', 'errors::*'], SiteComposer::class);
     }
@@ -94,6 +97,15 @@ class AppServiceProvider extends ServiceProvider
 
         return in_array($ability, ['update', 'delete', 'forceDelete'], true) && $subject instanceof Role
             || in_array($ability, ['delete', 'forceDelete'], true) && $subject instanceof User;
+    }
+
+    /** The header shows names, trip lengths and package counts of linked records: rebuild it when those change. */
+    private function refreshMenuOnContentChanges(): void
+    {
+        foreach ([...MenuResolver::MODELS, Post::class] as $model) {
+            $model::saved(fn () => Menu::flushCache());
+            $model::deleted(fn () => Menu::flushCache());
+        }
     }
 
     private function configureRateLimiting(): void

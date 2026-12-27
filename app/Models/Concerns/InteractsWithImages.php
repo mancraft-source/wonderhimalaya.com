@@ -17,6 +17,7 @@ trait InteractsWithImages
     public function registerMediaConversions(?Media $media = null): void
     {
         $this->addMediaConversion('thumb')->fit(Fit::Crop, 480, 360)->format('webp')->quality(78)->queued();
+        $this->addMediaConversion('medium')->fit(Fit::Crop, 720, 540)->format('webp')->quality(76)->queued();
         $this->addMediaConversion('card')->fit(Fit::Crop, 960, 720)->format('webp')->quality(80)->queued();
         $this->addMediaConversion('wide')->fit(Fit::Max, 1920, 1280)->format('webp')->quality(80)->queued();
     }

@@ -193,3 +193,22 @@ it('imports suggested titles, descriptions and keyphrases from the audit csv', f
 
     unlink(base_path($file));
 });
+
+it('prints valid schema.org data on every kind of page', function () {
+    $published = ['status' => PublishStatus::Published, 'published_at' => now()->subDay()];
+    Trip::create($published + ['title' => 'Mardi Himal Trek', 'slug' => 'mardi-himal-trek', 'duration_days' => 8]);
+    Page::create($published + ['title' => 'Visa help', 'slug' => 'visa-help', 'blocks' => [['type' => 'faq', 'data' => ['items' => [['question' => 'Do I need a visa?', 'answer' => '<p>Yes.</p>']]]]]]);
+
+    $types = collect(['/', '/trip/mardi-himal-trek', '/visa-help'])->flatMap(function (string $path): array {
+        preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s', $this->get($path)->assertOk()->getContent(), $blocks);
+
+        return array_map(function (string $json): string {
+            $schema = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+            expect($schema)->toHaveKey('@context', 'https://schema.org');
+
+            return implode(',', (array) $schema['@type']);
+        }, $blocks[1]);
+    });
+
+    expect($types)->toContain('WebSite', 'FAQPage', 'BreadcrumbList');
+});

@@ -3,9 +3,12 @@
 namespace App\Filament\Pages;
 
 use App\Models\Setting;
+use App\Support\HeaderLogos;
 use App\Support\Permissions;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\BaseFileUpload;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
@@ -55,6 +58,7 @@ class ManageSiteSettings extends Page
             'facebook' => null, 'instagram' => null, 'tripadvisor' => null,
             'tiktok' => null, 'youtube' => null, 'twitter' => null,
         ],
+        'header' => ['logos' => HeaderLogos::DEFAULTS],
         'stats' => [],
         'reviews' => ['google_rating' => null, 'google_label' => null, 'google_count' => null, 'google_url' => null, 'tripadvisor_award' => null],
         'b2b' => ['credentials' => []],
@@ -114,6 +118,41 @@ class ManageSiteSettings extends Page
                                     ->maxLength(255)
                                     ->columnSpanFull(),
                                 Textarea::make('company.address')->rows(2)->columnSpanFull(),
+                            ]),
+                        Tab::make('Header')
+                            ->icon(Heroicon::OutlinedCheckBadge)
+                            ->schema([
+                                Repeater::make('header.logos')
+                                    ->label('Logos at the top right')
+                                    ->helperText('Certifications and memberships, shown next to "Plan your journey". Drag to change the order. Phones show the first two.')
+                                    ->columns(2)
+                                    ->schema([
+                                        FileUpload::make('image')
+                                            ->label('Logo')
+                                            ->helperText('PNG, WebP or JPG with a transparent or white background. Large files are made smaller for you.')
+                                            ->acceptedFileTypes(['image/png', 'image/webp', 'image/jpeg'])
+                                            ->disk('public')
+                                            ->directory('header')
+                                            ->visibility('public')
+                                            ->maxSize(2048)
+                                            ->automaticallyResizeImagesMode('contain')
+                                            ->automaticallyResizeImagesToWidth('320')
+                                            ->automaticallyResizeImagesToHeight('160')
+                                            ->automaticallyUpscaleImagesWhenResizing(false)
+                                            ->fetchFileInformation(false)
+                                            ->getUploadedFileUsing(fn (BaseFileUpload $component, string $file, string|array|null $storedFileNames): ?array => HeaderLogos::shipsWithSite($file)
+                                                ? ['name' => basename($file), 'size' => 0, 'type' => null, 'url' => asset($file)]
+                                                : $component->getUploadedFile($file, $storedFileNames))
+                                            ->required()
+                                            ->columnSpanFull(),
+                                        TextInput::make('name')->label('Name')->required()->maxLength(120)->placeholder('Travelife – Sustainability in tourism'),
+                                        TextInput::make('url')->label('Link (optional)')->url()->maxLength(2048)->placeholder('https://…'),
+                                    ])
+                                    ->itemLabel(fn (array $state): ?string => $state['name'] ?? null)
+                                    ->defaultItems(0)
+                                    ->reorderable()
+                                    ->maxItems(HeaderLogos::MAX)
+                                    ->addActionLabel('Add logo'),
                             ]),
                         Tab::make('Social')
                             ->icon(Heroicon::OutlinedShare)
@@ -229,6 +268,10 @@ class ManageSiteSettings extends Page
             $value = $key === 'stats'
                 ? array_values($value ?? [])
                 : array_replace($default, (array) Setting::get($key, []), self::castNumbers($key, $value ?? []));
+
+            if ($key === 'header') {
+                $value['logos'] = array_values($value['logos'] ?? []);
+            }
 
             if ($key === 'b2b') {
                 $value['credentials'] = array_values(array_filter((array) ($value['credentials'] ?? []), 'filled'));

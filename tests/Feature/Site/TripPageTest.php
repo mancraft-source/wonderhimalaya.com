@@ -38,6 +38,15 @@ it('shows the reference itinerary sections on the trip page', function () {
         ->assertSee('/trip/mardi-himal-trek/itinerary.pdf', false);
 });
 
+it('lists only the sections a trip has in its section bar', function () {
+    tripPageTrip();
+
+    $this->get('/trip/mardi-himal-trek')
+        ->assertSeeInOrder(['data-section-bar', '#overview', '#itinerary', '#departures', 'Availability', '#includes', '#packing', 'Equipment', '#reviews', '#enquire', 'data-section-area'], false)
+        ->assertDontSee('href="#video"', false)
+        ->assertDontSee('href="#faqs"', false);
+});
+
 it('downloads a printable itinerary pdf', function () {
     tripPageTrip();
 
